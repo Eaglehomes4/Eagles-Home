@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>EAGLES HOME AGENCIES LIMITED – Rent Dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    /* ====== GLOBAL ====== */
+    :root {
+      --bg: #0f172a;
+      --bg-soft: #111827;
+      --card: #1f2937;
+      --accent: #22c55e;
+      --accent-soft: rgba(34, 197, 94, 0.1);
+      --danger: #f97373;
+      --text: #f9fafb;
+      --muted: #9ca3af;
+      --border: #374151;
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+    }
+    body {
+      background: radial-gradient(circle at top, #1f2937, #020617);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+    }
+
+    /* ====== LAYOUT ====== */
+    .sidebar {
+      width: 240px;
+      background: rgba(15, 23, 42, 0.95);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-logo {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: conic-gradient(from 160deg, #22c55e, #0ea5e9, #22c55e);
+    }
+    .brand-title {
+      font-weight: 700;
+      line-height: 1.1;
+      font-size: 15px;
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .nav-section-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .nav-item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--muted);
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: background 0.2s, color 0.2s;
+    }
+    .nav-item.active,
+    .nav-item:hover {
+      background: var(--accent-soft);
+      color: var(--text);
+    }
+    .nav-badge {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.16);
+    }
+    .sidebar-footer {
+      margin-top: auto;
+      font-size: 11px;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+    }
+
+    .main {
+      flex: 1;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* ====== HEADER ====== */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .topbar-left h1 {
+      font-size: 20px;
+      font-weight: 600;
+    }
+    .topbar-left p {
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .topbar-right {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .btn {
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn-primary {
+      border-color: transparent;
+      background: linear-gradient(135deg, #22c55e, #0ea5e9);
+      color: #020617;
+      font-weight: 600;
+    }
+
+    /* ====== CARDS ====== */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      padding: 12px 14px;
+      box-shadow: 0 16px 40px rgba(15, 23, 42, 0.6);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+    .card-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+    .card-value {
+      font-size: 18px;
+      font-weight: 600;
+    }
+    .card-chip {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.09);
+      color: #6ee7b7;
+    }
+    .card-footer-text {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* ====== LAYOUT: MAIN CONTENT ====== */
+    .content {
+      display: grid;
+      grid-template-columns: minmax(0, 1.6fr) minmax(0, 1.4fr);
+      gap: 14px;
+      align-items: flex-start;
+    }
+
+    /* ====== BUILDING / TENANT PANEL ====== */
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .panel-title {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+    select,
+    input {
+      background: #020617;
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-size: 12px;
+      outline: none;
+    }
+    .tag {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+
+    .unit-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+      gap: 8px;
+      margin-top: 4px;
+    }
+    .unit-pill {
+      padding: 6px 8px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.8);
+      font-size: 11px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: border 0.2s, background 0.2s, transform 0.1s;
+    }
+    .unit-pill:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+    .unit-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+    }
+    .status-paid {
+      background: #22c55e;
+    }
+    .status-partial {
+      background: #eab308;
+    }
+    .status-due {
+      background: #f97373;
+    }
+
+    /* ====== TENANT DETAIL & PAYMENT FORM ====== */
+    .tenant-detail {
+      margin-top: 10px;
+      border-top: 1px dashed var(--border);
+      padding-top: 10px;
+      display: grid;
+      grid-template-columns: 1.4fr 1.1fr;
+      gap: 12px;
+    }
+    .tenant-meta {
+      font-size: 12px;
+      display: grid;
+      gap: 4px;
+    }
+    .tenant-meta strong {
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.12);
+      color: #6ee7b7;
+    }
+    .badge-danger {
+      background: rgba(248, 113, 113, 0.12);
+      color: #fecaca;
+    }
+
+    .form-group {
+      display: grid;
+      gap: 4px;
+      font-size: 11px;
+      margin-bottom: 6px;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .form-group label {
+      color: var(--muted);
+    }
+    .form-note {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    /* ====== PAYMENT HISTORY TABLE ====== */
+    .table-wrapper {
+      margin-top: 6px;
+      max-height: 260px;
+      overflow: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(15, 23, 42, 0.8);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+    }
+    thead {
+      background: rgba(15, 23, 42, 0.9);
+      position: sticky;
+      top: 0;
+      z-index: 1;
+    }
+    th,
+    td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid rgba(31, 41, 55, 0.9);
+    }
+    th {
+      font-weight: 500;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      font-size: 10px;
+    }
+    tbody tr:hover {
+      background: rgba(15, 23, 42, 0.9);
+    }
+    .status-pill {
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.5);
+    }
+    .status-pill-paid {
+      border-color: rgba(34, 197, 94, 0.65);
+      color: #bbf7d0;
+      background: rgba(34, 197, 94, 0.1);
+    }
+    .status-pill-partial {
+      border-color: rgba(234, 179, 8, 0.65);
+      color: #facc15;
+      background: rgba(234, 179, 8, 0.12);
+    }
+    .status-pill-due {
+      border-color: rgba(248, 113, 113, 0.65);
+      color: #fecaca;
+      background: rgba(248, 113, 113, 0.08);
+    }
+
+    /* ====== RESPONSIVE ====== */
+    @media (max-width: 900px) {
+      body {
+        flex-direction: column;
+      }
+      .sidebar {
+        width: 100%;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .sidebar-footer {
+        display: none;
+      }
+    }
+    @media (max-width: 780px) {
+      .content {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .tenant-detail {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .sidebar {
+        display: none; /* for very small screens you can add a menu button instead */
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo"></div>
+      <div>
+        <div class="brand-title">EAGLES HOME AGENCIES</div>
+        <div class="brand-sub">Rent management console</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="nav-section-title">Main</div>
+      <div class="nav-item active">
+        <span>Dashboard</span>
+        <span class="nav-badge">Live</span>
+      </div>
+      <div class="nav-item">
+        <span>Tenants</span>
+      </div>
+      <div class="nav-item">
+        <span>Buildings</span>
+      </div>
+      <div class="nav-item">
+        <span>Payments</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="nav-section-title">Filters</div>
+      <div class="nav-item">
+        <span>Arrears only</span>
+        <span class="nav-badge" id="arrearsCount">0</span>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      EAGLES HOME AGENCIES LIMITED<br />
+      <span style="font-size:10px;">Landlord console prototype</span>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <!-- HEADER -->
+    <section class="topbar">
+      <div class="topbar-left">
+        <h1>Rent collection overview</h1>
+        <p>Monitor 25 buildings and 375 tenants from a single view.</p>
+      </div>
+      <div class="topbar-right">
+        <button class="btn" onclick="markAllPaidToday()">Mark today as settled</button>
+        <button class="btn btn-primary">+ Record payment</button>
+      </div>
+    </section>
+
+    <!-- SUMMARY CARDS -->
+    <section class="cards">
+      <article class="card">
+        <div class="card-header">
+          <span class="card-label">Buildings</span>
+          <span class="card-chip">Portfolio</span>
+        </div>
+        <div class="card-value" id="cardBuildings">25</div>
+        <div class="card-footer-text">All buildings active.</div>
+      </article>
+      <article class="card">
+        <div class="card-header">
+          <span class="card-label">Tenants</span>
+          <span class="card-chip">Capacity</span>
+        </div>
+        <div class="card-value" id="cardTenants">375</div>
+        <div class="card-footer-text" id="cardOccupancy">100% occupied.</div>
+      </article>
+      <article class="card">
+        <div class="card-header">
+          <span class="card-label">This month due</span>
+          <span class="card-chip">KES</span>
+        </div>
+        <div class="card-value" id="cardDue">0</div>
+        <div class="card-footer-text" id="cardDueText">Expected rent this month.</div>
+      </article>
+      <article class="card">
+        <div class="card-header">
+          <span class="card-label">Collected</span>
+          <span class="card-chip">This month</span>
+        </div>
+        <div class="card-value" id="cardCollected">0</div>
+        <div class="card-footer-text" id="cardCollectedText">Updated in real time.</div>
+      </article>
+    </section>
+
+    <!-- MAIN CONTENT -->
+    <section class="content">
+      <!-- LEFT: BUILDINGS / UNITS / TENANT DETAIL -->
+      <article class="card">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Buildings & tenants</div>
+            <div style="font-size:11px;color:var(--muted);">
+              Choose a building, then pick a unit to see tenant balance.
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select id="buildingSelect"></select>
+            <span class="tag" id="buildingSummaryTag">0 / 0 units paid</span>
+          </div>
+        </div>
+
+        <div class="unit-grid" id="unitGrid">
+          <!-- Units injected by JavaScript -->
+        </div>
+
+        <div class="tenant-detail" id="tenantDetail" style="display:none;">
+          <div class="tenant-meta">
+            <div>
+              <strong>Tenant</strong><br />
+              <span id="tenantName">–</span>
+            </div>
+            <div>
+              <strong>Unit</strong><br />
+              <span id="tenantUnit">–</span>
+            </div>
+            <div>
+              <strong>Building</strong><br />
+              <span id="tenantBuilding">–</span>
+            </div>
+            <div>
+              <strong>Balance</strong><br />
+              <span id="tenantBalance" class="badge">KES 0</span>
+            </div>
+          </div>
+
+          <div>
+            <form onsubmit="recordManualPayment(event)">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="paymentAmount">Payment amount (KES)</label>
+                  <input id="paymentAmount" type="number" min="0" step="50" required />
+                </div>
+                <div class="form-group">
+                  <label for="paymentMethod">Method</label>
+                  <select id="paymentMethod">
+                    <option value="Cash">Cash</option>
+                    <option value="Mobile Money">Mobile Money</option>
+                    <option value="Bank">Bank</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="paymentRef">Reference</label>
+                <input id="paymentRef" type="text" placeholder="M-Pesa code, bank slip…" />
+              </div>
+              <div class="form-note">
+                This simulates a payment API endpoint. In production, this form
+                would call a secure backend that updates invoices and balances.
+              </div>
+              <div style="margin-top:6px;display:flex;justify-content:flex-end;">
+                <button class="btn btn-primary" type="submit">Record payment</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </article>
+
+      <!-- RIGHT: PAYMENT HISTORY -->
+      <article class="card">
+        <div class="panel-header">
+          <div>
+            <div class="panel-title">Payment history</div>
+            <div style="font-size:11px;color:var(--muted);">
+              Recent payments for the selected tenant.
+            </div>
+          </div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <select id="historyFilter" onchange="renderPaymentHistory()">
+              <option value="all">All</option>
+              <option value="thisMonth">This month</option>
+              <option value="last3">Last 3 payments</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Amount (KES)</th>
+                <th>Method</th>
+                <th>Ref</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="paymentTableBody">
+              <tr>
+                <td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">
+                  Select a unit to view payment history.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    // ========== SIMPLE IN-MEMORY DATA MODEL ==========
+    // For demo we simulate:
+    // - 25 buildings
+    // - 15 units each
+    // - each tenant pays baseRent; some are partial / unpaid
+
+    const BUILDING_COUNT = 25;
+    const UNITS_PER_BUILDING = 15;
+    const BASE_RENT = 15000; // per unit, per month (KES)
+
+    const buildings = [];
+    const payments = {}; // key: tenantId => array of payment records
+
+    function randomChoice(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    // Generate fake portfolio
+    let tenantIdCounter = 1;
+    for (let b = 1; b <= BUILDING_COUNT; b++) {
+      const building = {
+        id: b,
+        name: "Building " + b,
+        units: []
+      };
+      for (let u = 1; u <= UNITS_PER_BUILDING; u++) {
+        const tenantName = "Tenant " + tenantIdCounter;
+        const statusRoll = Math.random();
+        let status = "paid";
+        let balance = 0;
+        if (statusRoll < 0.2) {
+          status = "due";
+          balance = BASE_RENT;
+        } else if (statusRoll < 0.4) {
+          status = "partial";
+          balance = BASE_RENT / 2;
+        }
+
+        const unit = {
+          id: `${b}-${u}`,
+          buildingId: b,
+          unitNumber: "U" + String(u).padStart(2, "0"),
+          tenantId: tenantIdCounter,
+          tenantName,
+          status,
+          balance,
+          baseRent: BASE_RENT
+        };
+        building.units.push(unit);
+
+        // Create some fake payments per tenant
+        const tPayments = [];
+        const today = new Date();
+        const sampleMethods = ["Cash", "Mobile Money", "Bank"];
+
+        if (status === "paid" || status === "partial") {
+          // last month
+          const pay1 = {
+            tenantId: tenantIdCounter,
+            date: new Date(today.getFullYear(), today.getMonth() - 1, 5),
+            amount: BASE_RENT,
+            method: randomChoice(sampleMethods),
+            ref: "RNT-" + tenantIdCounter + "-1",
+            status: "Paid"
+          };
+          tPayments.push(pay1);
+        }
+        if (status === "partial") {
+          // this month partial
+          const pay2 = {
+            tenantId: tenantIdCounter,
+            date: new Date(today.getFullYear(), today.getMonth(), 3),
+            amount: BASE_RENT / 2,
+            method: randomChoice(sampleMethods),
+            ref: "RNT-" + tenantIdCounter + "-2",
+            status: "Partial"
+          };
+          tPayments.push(pay2);
+        }
+
+        payments[tenantIdCounter] = tPayments;
+        tenantIdCounter++;
+      }
+      buildings.push(building);
+    }
+
+    // ========== STATE ==========
+    let selectedBuildingId = 1;
+    let selectedUnit = null;
+
+    // ========== INITIAL RENDER ==========
+    function initDashboard() {
+      // Populate building select
+      const select = document.getElementById("buildingSelect");
+      buildings.forEach((b) => {
+        const opt = document.createElement("option");
+        opt.value = b.id;
+        opt.textContent = `${b.name}`;
+        select.appendChild(opt);
+      });
+      select.value = selectedBuildingId;
+
+      // Summary cards
+      document.getElementById("cardBuildings").textContent = BUILDING_COUNT;
+      document.getElementById("cardTenants").textContent =
+        BUILDING_COUNT * UNITS_PER_BUILDING;
+
+      const monthlyDue = BUILDING_COUNT * UNITS_PER_BUILDING * BASE_RENT;
+      document.getElementById("cardDue").textContent =
+        monthlyDue.toLocaleString("en-KE");
+      document.getElementById("cardDueText").textContent =
+        "If all tenants pay full rent.";
+
+      // Rough collected (fake)
+      let collected = 0;
+      buildings.forEach((b) =>
+        b.units.forEach((u) => {
+          if (u.status === "paid") collected += BASE_RENT;
+          if (u.status === "partial") collected += BASE_RENT / 2;
+        })
+      );
+      document.getElementById("cardCollected").textContent =
+        collected.toLocaleString("en-KE");
+      document.getElementById("cardCollectedText").textContent =
+        "Simulated based on random status.";
+
+      renderUnits();
+      updateArrearsCount();
+    }
+
+    // ========== RENDER UNITS FOR SELECTED BUILDING ==========
+    function renderUnits() {
+      const grid = document.getElementById("unitGrid");
+      grid.innerHTML = "";
+      const building = buildings.find((b) => b.id === Number(selectedBuildingId));
+
+      let paid = 0;
+      building.units.forEach((unit) => {
+        if (unit.status === "paid") paid++;
+        const pill = document.createElement("div");
+        pill.className =
+          "unit-pill" +
+          (selectedUnit && selectedUnit.id === unit.id ? " active" : "");
+        pill.onclick = () => selectUnit(unit);
+
+        const left = document.createElement("div");
+        left.innerHTML =
+          `<div>${unit.unitNumber}</div>` +
+          `<div style="font-size:10px;color:var(--muted);">${unit.tenantName}</div>`;
+
+        const right = document.createElement("div");
+        const dot = document.createElement("div");
+        dot.className = "status-dot " +
+          (unit.status === "paid"
+            ? "status-paid"
+            : unit.status === "partial"
+            ? "status-partial"
+            : "status-due");
+
+        right.appendChild(dot);
+        pill.appendChild(left);
+        pill.appendChild(right);
+
+        grid.appendChild(pill);
+      });
+
+      document.getElementById("buildingSummaryTag").textContent =
+        `${paid} / ${UNITS_PER_BUILDING} units paid`;
+    }
+
+    // ========== SELECT UNIT ==========
+
+    function selectUnit(unit) {
+      selectedUnit = unit;
+      renderUnits();
+      const detail = document.getElementById("tenantDetail");
+      detail.style.display = "grid";
+
+      document.getElementById("tenantName").textContent = unit.tenantName;
+      document.getElementById("tenantUnit").textContent = unit.unitNumber;
+      document.getElementById("tenantBuilding").textContent =
+        buildings.find((b) => b.id === unit.buildingId).name;
+
+      const balanceEl = document.getElementById("tenantBalance");
+      balanceEl.textContent = "KES " + unit.balance.toLocaleString("en-KE");
+      balanceEl.className =
+        "badge " + (unit.balance > 0 ? "badge-danger" : "");
+
+      renderPaymentHistory();
+    }
+
+    // ========== PAYMENT HISTORY ==========
+
+    function renderPaymentHistory() {
+      const tbody = document.getElementById("paymentTableBody");
+      tbody.innerHTML = "";
+      if (!selectedUnit) {
+        const row = document.createElement("tr");
+        row.innerHTML =
+          `<td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">
+            Select a unit to view payment history.
+          </td>`;
+        tbody.appendChild(row);
+        return;
+      }
+
+      const filter = document.getElementById("historyFilter").value;
+      let tenantPayments = payments[selectedUnit.tenantId] || [];
+      tenantPayments = tenantPayments.slice().sort((a, b) => b.date - a.date);
+
+      const now = new Date();
+      if (filter === "thisMonth") {
+        tenantPayments = tenantPayments.filter(
+          (p) =>
+            p.date.getMonth() === now.getMonth() &&
+            p.date.getFullYear() === now.getFullYear()
+        );
+      } else if (filter === "last3") {
+        tenantPayments = tenantPayments.slice(0, 3);
+      }
+
+      if (tenantPayments.length === 0) {
+        const row = document.createElement("tr");
+        row.innerHTML =
+          `<td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">
+            No payments recorded for this filter.
+          </td>`;
+        tbody.appendChild(row);
+        return;
+      }
+
+      tenantPayments.forEach((p) => {
+        const tr = document.createElement("tr");
+        const statusClass =
+          p.status === "Paid"
+            ? "status-pill-paid"
+            : p.status === "Partial"
+            ? "status-pill-partial"
+            : "status-pill-due";
+        tr.innerHTML = `
+          <td>${p.date.toISOString().slice(0, 10)}</td>
+          <td>${p.amount.toLocaleString("en-KE")}</td>
+          <td>${p.method}</td>
+          <td>${p.ref}</td>
+          <td><span class="status-pill ${statusClass}">${p.status}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // ========== RECORD MANUAL PAYMENT (SIMULATED API) ==========
+
+    function recordManualPayment(event) {
+      event.preventDefault();
+      if (!selectedUnit) return;
+
+      const amountInput = document.getElementById("paymentAmount");
+      const methodInput = document.getElementById("paymentMethod");
+      const refInput = document.getElementById("paymentRef");
+
+      const amount = Number(amountInput.value);
+      const method = methodInput.value;
+      const ref = refInput.value || "MANUAL-" + Date.now();
+
+      if (amount <= 0) {
+        alert("Amount must be greater than 0");
+        return;
+      }
+
+      // Simulate recording payment (like calling /api/payments)
+      const tenantId = selectedUnit.tenantId;
+      if (!payments[tenantId]) payments[tenantId] = [];
+      payments[tenantId].push({
+        tenantId,
+        date: new Date(),
+        amount,
+        method,
+        ref,
+        status: "Paid"
+      });
+
+      // Update tenant balance and status locally
+      selectedUnit.balance = Math.max(selectedUnit.balance - amount, 0);
+      if (selectedUnit.balance <= 0) {
+        selectedUnit.status = "paid";
+      } else if (selectedUnit.balance < BASE_RENT) {
+        selectedUnit.status = "partial";
+      } else {
+        selectedUnit.status = "due";
+      }
+
+      amountInput.value = "";
+      refInput.value = "";
+      renderUnits();
+      selectUnit(selectedUnit);
+      updateArrearsCount();
+    }
+
+    function updateArrearsCount() {
+      let arrears = 0;
+      buildings.forEach((b) =>
+        b.units.forEach((u) => {
+          if (u.balance > 0) arrears++;
+        })
+      );
+      document.getElementById("arrearsCount").textContent = arrears;
+    }
+
+    function markAllPaidToday() {
+      buildings.forEach((b) =>
+        b.units.forEach((u) => {
+          if (u.balance > 0) {
+            const tenantId = u.tenantId;
+            if (!payments[tenantId]) payments[tenantId] = [];
+            payments[tenantId].push({
+              tenantId,
+              date: new Date(),
+              amount: u.balance,
+              method: "Adjust",
+              ref: "ADJUST-" + Date.now(),
+              status: "Paid"
+            });
+            u.balance = 0;
+            u.status = "paid";
+          }
+        })
+      );
+      renderUnits();
+      if (selectedUnit) selectUnit(selectedUnit);
+      updateArrearsCount();
+      alert("All outstanding balances marked as paid for demo.");
+    }
+
+    document.getElementById("buildingSelect").addEventListener("change", (e) => {
+      selectedBuildingId = e.target.value;
+      selectedUnit = null;
+      document.getElementById("tenantDetail").style.display = "none";
+      renderUnits();
+      renderPaymentHistory();
+    });
+
+    // Boot
+    initDashboard();
+  </script>
+</body>
+</html>

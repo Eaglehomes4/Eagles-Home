@@ -1,0 +1,377 @@
+// ========== SIMPLE IN-MEMORY DATA MODEL ==========
+// 25 buildings, 15 units each, with random paid/partial/due status.
+// This is front-end only; later you can replace it with real API calls.
+
+const BUILDING_COUNT = 25;
+const UNITS_PER_BUILDING = 15;
+const BASE_RENT = 15000; // KES per unit, per month
+
+const buildings = [];
+const payments = {}; // key: tenantId => array of payment records
+
+function randomChoice(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+// Generate fake portfolio data
+let tenantIdCounter = 1;
+for (let b = 1; b <= BUILDING_COUNT; b++) {
+  const building = {
+    id: b,
+    name: "Building " + b,
+    units: []
+  };
+
+  for (let u = 1; u <= UNITS_PER_BUILDING; u++) {
+    const tenantName = "Tenant " + tenantIdCounter;
+    const statusRoll = Math.random();
+
+    let status = "paid";
+    let balance = 0;
+
+    if (statusRoll < 0.2) {
+      status = "due";
+      balance = BASE_RENT;
+    } else if (statusRoll < 0.4) {
+      status = "partial";
+      balance = BASE_RENT / 2;
+    }
+
+    const unit = {
+      id: `${b}-${u}`,
+      buildingId: b,
+      unitNumber: "U" + String(u).padStart(2, "0"),
+      tenantId: tenantIdCounter,
+      tenantName,
+      status,
+      balance,
+      baseRent: BASE_RENT
+    };
+
+    building.units.push(unit);
+
+    // Fake payment history
+    const tPayments = [];
+    const today = new Date();
+    const sampleMethods = ["Cash", "Mobile Money", "Bank"];
+
+    if (status === "paid" || status === "partial") {
+      // last month
+      tPayments.push({
+        tenantId: tenantIdCounter,
+        date: new Date(today.getFullYear(), today.getMonth() - 1, 5),
+        amount: BASE_RENT,
+        method: randomChoice(sampleMethods),
+        ref: "RNT-" + tenantIdCounter + "-1",
+        status: "Paid"
+      });
+    }
+
+    if (status === "partial") {
+      // this month partial
+      tPayments.push({
+        tenantId: tenantIdCounter,
+        date: new Date(today.getFullYear(), today.getMonth(), 3),
+        amount: BASE_RENT / 2,
+        method: randomChoice(sampleMethods),
+        ref: "RNT-" + tenantIdCounter + "-2",
+        status: "Partial"
+      });
+    }
+
+    payments[tenantIdCounter] = tPayments;
+    tenantIdCounter++;
+  }
+
+  buildings.push(building);
+}
+
+// ========== STATE ==========
+
+let selectedBuildingId = 1;
+let selectedUnit = null;
+
+// ========== INITIAL SETUP ==========
+
+function initDashboard() {
+  // Populate building dropdown
+  const select = document.getElementById("buildingSelect");
+  buildings.forEach((b) => {
+    const opt = document.createElement("option");
+    opt.value = b.id;
+    opt.textContent = b.name;
+    select.appendChild(opt);
+  });
+  select.value = selectedBuildingId;
+
+  // Summary cards
+  document.getElementById("cardBuildings").textContent = BUILDING_COUNT;
+  document.getElementById("cardTenants").textContent =
+    BUILDING_COUNT * UNITS_PER_BUILDING;
+
+  const monthlyDue = BUILDING_COUNT * UNITS_PER_BUILDING * BASE_RENT;
+  document.getElementById("cardDue").textContent =
+    monthlyDue.toLocaleString("en-KE");
+  document.getElementById("cardDueText").textContent =
+    "If all tenants pay full rent.";
+
+  // Rough collected based on status
+  let collected = 0;
+  buildings.forEach((b) =>
+    b.units.forEach((u) => {
+      if (u.status === "paid") collected += BASE_RENT;
+      if (u.status === "partial") collected += BASE_RENT / 2;
+    })
+  );
+  document.getElementById("cardCollected").textContent =
+    collected.toLocaleString("en-KE");
+  document.getElementById("cardCollectedText").textContent =
+    "Simulated based on current tenant status.";
+
+  renderUnits();
+  updateArrearsCount();
+}
+
+// ========== UNITS GRID RENDER ==========
+
+function renderUnits() {
+  const grid = document.getElementById("unitGrid");
+  grid.innerHTML = "";
+
+  const building = buildings.find((b) => b.id === Number(selectedBuildingId));
+  if (!building) return;
+
+  let paidCount = 0;
+  building.units.forEach((unit) => {
+    if (unit.status === "paid") paidCount++;
+
+    const pill = document.createElement("div");
+    pill.className =
+      "unit-pill" +
+      (selectedUnit && selectedUnit.id === unit.id ? " active" : "");
+    pill.onclick = () => selectUnit(unit);
+
+    const left = document.createElement("div");
+    left.innerHTML =
+      `<div>${unit.unitNumber}</div>` +
+      `<div style="font-size:10px;color:var(--muted);">${unit.tenantName}</div>`;
+
+    const right = document.createElement("div");
+    const dot = document.createElement("div");
+    dot.className =
+      "status-dot " +
+      (unit.status === "paid"
+        ? "status-paid"
+        : unit.status === "partial"
+        ? "status-partial"
+        : "status-due");
+
+    right.appendChild(dot);
+    pill.appendChild(left);
+    pill.appendChild(right);
+    grid.appendChild(pill);
+  });
+
+  document.getElementById("buildingSummaryTag").textContent =
+    `${paidCount} / ${UNITS_PER_BUILDING} units paid`;
+}
+
+// ========== SELECT UNIT / TENANT ==========
+
+function selectUnit(unit) {
+  selectedUnit = unit;
+  renderUnits();
+
+  const detail = document.getElementById("tenantDetail");
+  detail.style.display = "grid";
+
+  const building = buildings.find((b) => b.id === unit.buildingId);
+
+  document.getElementById("tenantName").textContent = unit.tenantName;
+  document.getElementById("tenantUnit").textContent = unit.unitNumber;
+  document.getElementById("tenantBuilding").textContent = building
+    ? building.name
+    : "-";
+
+  const balanceEl = document.getElementById("tenantBalance");
+  balanceEl.textContent =
+    "KES " + unit.balance.toLocaleString("en-KE");
+  balanceEl.className =
+    "badge " + (unit.balance > 0 ? "badge-danger" : "");
+
+  renderPaymentHistory();
+}
+
+// ========== PAYMENT HISTORY TABLE ==========
+
+function renderPaymentHistory() {
+  const tbody = document.getElementById("paymentTableBody");
+  tbody.innerHTML = "";
+
+  if (!selectedUnit) {
+    const row = document.createElement("tr");
+    row.innerHTML =
+      `<td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">
+        Select a unit to view payment history.
+      </td>`;
+    tbody.appendChild(row);
+    return;
+  }
+
+  const filter = document.getElementById("historyFilter")
+    ? document.getElementById("historyFilter").value
+    : "all";
+
+  let tenantPayments = payments[selectedUnit.tenantId] || [];
+  tenantPayments = tenantPayments.slice().sort((a, b) => b.date - a.date);
+
+  const now = new Date();
+  if (filter === "thisMonth") {
+    tenantPayments = tenantPayments.filter(
+      (p) =>
+        p.date.getMonth() === now.getMonth() &&
+        p.date.getFullYear() === now.getFullYear()
+    );
+  } else if (filter === "last3") {
+    tenantPayments = tenantPayments.slice(0, 3);
+  }
+
+  if (tenantPayments.length === 0) {
+    const row = document.createElement("tr");
+    row.innerHTML =
+      `<td colspan="5" style="text-align:center;color:var(--muted);padding:20px;">
+        No payments recorded for this filter.
+      </td>`;
+    tbody.appendChild(row);
+    return;
+  }
+
+  tenantPayments.forEach((p) => {
+    const tr = document.createElement("tr");
+    const statusClass =
+      p.status === "Paid"
+        ? "status-pill-paid"
+        : p.status === "Partial"
+        ? "status-pill-partial"
+        : "status-pill-due";
+
+    tr.innerHTML = `
+      <td>${p.date.toISOString().slice(0, 10)}</td>
+      <td>${p.amount.toLocaleString("en-KE")}</td>
+      <td>${p.method}</td>
+      <td>${p.ref}</td>
+      <td><span class="status-pill ${statusClass}">${p.status}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ========== RECORD MANUAL PAYMENT (SIMULATED API) ==========
+
+function recordManualPayment(event) {
+  event.preventDefault();
+  if (!selectedUnit) return;
+
+  const amountInput = document.getElementById("paymentAmount");
+  const methodInput = document.getElementById("paymentMethod");
+  const refInput = document.getElementById("paymentRef");
+
+  const amount = Number(amountInput.value);
+  const method = methodInput.value;
+  const ref = refInput.value || "MANUAL-" + Date.now();
+
+  if (amount <= 0) {
+    alert("Amount must be greater than 0");
+    return;
+  }
+
+  const tenantId = selectedUnit.tenantId;
+  if (!payments[tenantId]) payments[tenantId] = [];
+
+  payments[tenantId].push({
+    tenantId,
+    date: new Date(),
+    amount,
+    method,
+    ref,
+    status: "Paid"
+  });
+
+  // Update balance + status
+  selectedUnit.balance = Math.max(selectedUnit.balance - amount, 0);
+
+  if (selectedUnit.balance <= 0) {
+    selectedUnit.status = "paid";
+  } else if (selectedUnit.balance < BASE_RENT) {
+    selectedUnit.status = "partial";
+  } else {
+    selectedUnit.status = "due";
+  }
+
+  amountInput.value = "";
+  refInput.value = "";
+
+  renderUnits();
+  selectUnit(selectedUnit);
+  updateArrearsCount();
+}
+
+// ========== GLOBAL ACTIONS ==========
+
+function updateArrearsCount() {
+  let arrears = 0;
+  buildings.forEach((b) =>
+    b.units.forEach((u) => {
+      if (u.balance > 0) arrears++;
+    })
+  );
+  document.getElementById("arrearsCount").textContent = arrears;
+}
+
+function markAllPaidToday() {
+  buildings.forEach((b) =>
+    b.units.forEach((u) => {
+      if (u.balance > 0) {
+        const tenantId = u.tenantId;
+        if (!payments[tenantId]) payments[tenantId] = [];
+        payments[tenantId].push({
+          tenantId,
+          date: new Date(),
+          amount: u.balance,
+          method: "Adjust",
+          ref: "ADJUST-" + Date.now(),
+          status: "Paid"
+        });
+        u.balance = 0;
+        u.status = "paid";
+      }
+    })
+  );
+
+  renderUnits();
+  if (selectedUnit) selectUnit(selectedUnit);
+  updateArrearsCount();
+  alert("All outstanding balances marked as paid (demo only).");
+}
+
+// ========== EVENT LISTENERS ==========
+
+document.addEventListener("DOMContentLoaded", () => {
+  const buildingSelect = document.getElementById("buildingSelect");
+  if (buildingSelect) {
+    buildingSelect.addEventListener("change", (e) => {
+      selectedBuildingId = e.target.value;
+      selectedUnit = null;
+      document.getElementById("tenantDetail").style.display = "none";
+      renderUnits();
+      renderPaymentHistory();
+    });
+  }
+
+  const historyFilter = document.getElementById("historyFilter");
+  if (historyFilter) {
+    historyFilter.addEventListener("change", renderPaymentHistory);
+  }
+
+  initDashboard();
+});
